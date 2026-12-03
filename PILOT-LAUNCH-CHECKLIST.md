@@ -1,6 +1,6 @@
 # Pilot launch checklist
 
-Assessment: LOCAL CONTROLS VERIFIED; EXTERNAL PILOT BLOCKED. Updated 29 October 2026. “Ready” below describes verified preparation, not a hosted launch.
+Assessment: local controls verified. External pilot blocked. Updated 3 December 2026.
 
 ## READY
 
@@ -20,7 +20,7 @@ Assessment: LOCAL CONTROLS VERIFIED; EXTERNAL PILOT BLOCKED. Updated 29 October 
 
 ## BLOCKED
 
-- [ ] Review residual image advisories: 19 Critical/144 High scanner matches in vendor-deferred/unfixed packages. Refreshed runtime has zero fixable High/Critical matches; this is not a security waiver. See PILOT-IMAGE-AUDIT.md.
+- [ ] Resolve the residual image advisories. The December Node 24.22.3 candidate had 25 Critical and 217 High scanner matches across 72 advisory IDs. The scan found zero available fixes for the installed package versions. The deployment gate remains open. See [December image audit](PILOT-IMAGE-AUDIT.md#december-scan).
 - [ ] Run the hosted web → database → worker → result flow on the intended plans/region, including hard disk/memory caps, process restarts and load with representative participant repositories.
 - [ ] Verify the public HTTPS origin, secure cookies behind the actual proxy and database TLS/certificate validation. Local HTTP cannot prove these gates.
 - [ ] Configure the approved SMTP relay/secret file, then explicitly approve and test real email delivery, link preservation, spam placement and sender authentication. Only the controlled local mailbox was used.
