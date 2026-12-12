@@ -1,4 +1,14 @@
-# WTFCode — evidence-backed code intelligence
+# WTFCode
+
+A source-linked code analysis interface with queued scans and isolated PHP and Node.js analyzers.
+
+[Engineering case study](https://flegardev-portfolio.vercel.app/work/wtfcode) · [Product walkthrough](docs/PILOT-SCREENSHOTS.md) · [FlegarDev portfolio](https://flegardev-portfolio.vercel.app/)
+
+## Project status
+
+The container pilot verified selected public-repository workflows. The hosted database is inactive, so the public homepage and hosted analysis have different availability. Work through the setup and verification commands below on a disposable instance.
+
+Source entry points are organized in `docs`, `tests`. See [security reporting](SECURITY.md) for sensitive findings.
 
 Stop asking “WTF does this code do?” WTFCode maps unfamiliar repositories, explains how systems connect, and shows what can break before you change them.
 
