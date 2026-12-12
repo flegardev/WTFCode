@@ -2,7 +2,7 @@
 
 A source-linked code analysis interface with queued scans and isolated PHP and Node.js analyzers.
 
-[Engineering case study](https://flegardev-portfolio.vercel.app/work/wtfcode) · [Product walkthrough](docs/PILOT-SCREENSHOTS.md) · [FlegarDev portfolio](https://flegardev-portfolio.vercel.app/)
+[Engineering case study](https://flegardev-portfolio.vercel.app/work/wtfcode) · [Scan architecture](docs/ASYNC-SCANS.md) · [FlegarDev portfolio](https://flegardev-portfolio.vercel.app/)
 
 ## Project status
 
