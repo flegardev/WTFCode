@@ -7,6 +7,7 @@
     const endpoint = root.dataset.scanEndpoint || '';
     if (endpoint === '') return;
 
+    const label = root.closest('details')?.querySelector('[data-scan-label]');
     const stateNode = root.querySelector('[data-scan-state]');
     const stageNode = root.querySelector('[data-scan-stage]');
     const countNode = root.querySelector('[data-scan-count]');
@@ -27,7 +28,8 @@
 
     const schedule = () => {
         if (timer !== null) window.clearTimeout(timer);
-        timer = window.setTimeout(refresh, document.hidden ? 8000 : 2500);
+        const delay = Math.min(30000, 2500 * 2 ** failures);
+        timer = window.setTimeout(refresh, document.hidden ? Math.max(8000, delay) : delay);
     };
 
     const showError = (message) => {
@@ -37,13 +39,21 @@
     };
 
     const render = (payload) => {
-        const job = payload && typeof payload.job === 'object' ? payload.job : null;
-        if (!job) {
+        const { job } = payload;
+        if (job === null) {
+            showError('');
             stop();
             return;
         }
+        if (!knownStates.includes(job?.state) || typeof job.terminal !== 'boolean'
+            || job.terminal !== ['completed', 'partial', 'failed'].includes(job.state)
+            || typeof payload.evidence_ready !== 'boolean') {
+            throw new Error('Invalid scan status');
+        }
 
-        const state = knownStates.includes(String(job.state)) ? String(job.state) : 'queued';
+        failures = 0;
+        const state = job.state;
+        if (label) label.textContent = state;
         if (stateNode instanceof HTMLElement) {
             knownStates.forEach((value) => stateNode.classList.remove(value));
             stateNode.classList.add(state);
@@ -77,6 +87,7 @@
         if (request !== null) return;
         const controller = new AbortController();
         request = controller;
+        const deadline = window.setTimeout(() => controller.abort(), 12000);
         try {
             const response = await fetch(endpoint, {
                 method: 'GET',
@@ -85,18 +96,24 @@
                 cache: 'no-store',
                 signal: controller.signal,
             });
-            const body = await response.text();
-            let payload;
-            try { payload = JSON.parse(body); } catch { payload = {}; }
-            if (!response.ok) throw new Error(String(payload.error || 'Scan status is temporarily unavailable.'));
-            failures = 0;
-            render(payload);
-        } catch (error) {
-            if (error instanceof DOMException && error.name === 'AbortError') return;
+            if (request !== controller) return;
+            if ([401, 403, 404].includes(response.status)) {
+                showError(response.status === 401
+                    ? 'Your session expired. Sign in again.'
+                    : 'This project is no longer available.');
+                stop();
+                return;
+            }
+            if (!response.ok) throw new Error('Status unavailable');
+            const payload = await response.json();
+            if (request === controller) render(payload);
+        } catch {
+            if (request !== controller) return;
             failures += 1;
-            if (failures >= 2) showError(error instanceof Error ? error.message : 'Scan status is temporarily unavailable.');
+            if (failures >= 2) showError('Scan status is temporarily unavailable. Retrying…');
             schedule();
         } finally {
+            window.clearTimeout(deadline);
             if (request === controller) request = null;
         }
     }
@@ -107,6 +124,9 @@
             timer = window.setTimeout(refresh, 100);
         }
     });
-    window.addEventListener('pagehide', stop, { once: true });
+    window.addEventListener('pagehide', stop);
+    window.addEventListener('pageshow', (event) => {
+        if (event.persisted) refresh();
+    });
     refresh();
 })();

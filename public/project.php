@@ -98,7 +98,7 @@ require __DIR__ . '/../views/header.php';
         </form></details>
     </header>
     <?php require __DIR__ . '/../views/project-nav.php'; ?>
-    <details class="scan-disclosure"><summary>Latest scan · <?= e(str_replace('_', ' ', (string) ($latestJob['state'] ?? $project['status']))) ?></summary><section class="scan-summary-line" aria-label="Latest scan status" data-scan-progress data-evidence-loaded="<?= $latestScan === null ? 'false' : 'true' ?>" data-scan-project="<?= (int) $project['id'] ?>" data-scan-endpoint="<?= e(url('scan-status.php?id=' . (int) $project['id'])) ?>">
+    <details class="scan-disclosure"><summary>Latest scan · <span data-scan-label><?= e(str_replace('_', ' ', (string) ($latestJob['state'] ?? $project['status']))) ?></span></summary><section class="scan-summary-line" aria-label="Latest scan status" data-scan-progress data-evidence-loaded="<?= $latestScan === null ? 'false' : 'true' ?>" data-scan-project="<?= (int) $project['id'] ?>" data-scan-endpoint="<?= e(url('scan-status.php?id=' . (int) $project['id'])) ?>">
         <span class="scan-state <?= e((string) ($latestJob['state'] ?? $project['status'])) ?>" data-scan-state><?= e(ucfirst((string) ($latestJob['state'] ?? $project['status']))) ?></span>
         <strong data-scan-stage><?= e($jobSummary) ?></strong>
         <?php $latestJobTerminal = $latestJob !== null && in_array((string) ($latestJob['state'] ?? ''), ['completed', 'partial', 'failed'], true); ?>
