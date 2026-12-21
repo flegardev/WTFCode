@@ -9,6 +9,25 @@ use RepositoryImporter;
 
 final class PilotOperations
 {
+    public static function workerHost(string $hostname): string
+    {
+        $host = preg_replace('/[^A-Za-z0-9_.-]/', '-', $hostname) ?: 'host';
+        // Leave room for both the process ID and the random suffix in 100 bytes.
+        return strlen($host) <= 72 ? $host : 'sha256-' . hash('sha256', $host);
+    }
+
+    public static function hasFreshWorker(string $hostname): bool
+    {
+        // An underscore in a hostname must never match another host's heartbeat.
+        $query = Database::connection()->prepare(
+            "SELECT 1 FROM worker_heartbeats WHERE split_part(worker_id, ':', 1) = ? "
+            . "AND strpos(worker_id, ':') > 0 AND last_seen_at > CURRENT_TIMESTAMP - INTERVAL '5 minutes' LIMIT 1"
+        );
+        $query->execute([self::workerHost($hostname)]);
+
+        return $query->fetchColumn() !== false;
+    }
+
     public static function heartbeat(string $workerId): void
     {
         Database::connection()->prepare('INSERT INTO worker_heartbeats(worker_id) VALUES (?) ON CONFLICT(worker_id) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP')->execute([$workerId]);

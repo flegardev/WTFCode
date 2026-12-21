@@ -6,6 +6,19 @@ require_once __DIR__ . '/../bootstrap.php';
 function worker_assert(bool $ok, string $name): void { if (!$ok) throw new RuntimeException($name); echo "PASS $name\n"; }
 if (app_config()['environment'] !== 'testing' || !in_array(app_config()['host'], ['127.0.0.1', 'localhost'], true)) throw new RuntimeException('Disposable local database required.');
 $pdo = Database::connection();
+$probe = 'probe_' . bin2hex(random_bytes(6));
+$pdo->beginTransaction();
+try {
+    \WTFCode\Application\PilotOperations::heartbeat(str_replace('_', 'x', $probe) . ':123:peer');
+    worker_assert(!\WTFCode\Application\PilotOperations::hasFreshWorker($probe), 'Peer cannot satisfy local heartbeat');
+    $local = $probe . ':123:local';
+    \WTFCode\Application\PilotOperations::heartbeat($local);
+    worker_assert(\WTFCode\Application\PilotOperations::hasFreshWorker($probe), 'Local worker is healthy');
+    $pdo->prepare("UPDATE worker_heartbeats SET last_seen_at = CURRENT_TIMESTAMP - INTERVAL '5 minutes' WHERE worker_id = ?")->execute([$local]);
+    worker_assert(!\WTFCode\Application\PilotOperations::hasFreshWorker($probe), 'Heartbeat expires at five minutes');
+} finally {
+    $pdo->rollBack();
+}
 $owner = Database::insert('INSERT INTO users(name,email,password_hash) VALUES (?, ?, ?)', ['Crash fixture', bin2hex(random_bytes(8)) . '@crash.local', 'not-a-login']);
 $marker = tempnam(sys_get_temp_dir(), 'wtf-crash-'); $child = null;
 try {

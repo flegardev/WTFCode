@@ -28,7 +28,7 @@ foreach ($arguments as $argument) {
     }
 }
 
-$host = preg_replace('/[^A-Za-z0-9_.-]/', '-', (string) (gethostname() ?: 'host')) ?: 'host';
+$host = \WTFCode\Application\PilotOperations::workerHost((string) gethostname());
 $workerId = substr($host . ':' . getmypid() . ':' . bin2hex(random_bytes(4)), 0, 100);
 register_shutdown_function(static function () use ($workerId): void {
     try {
