@@ -67,6 +67,9 @@ jobs:
       - name: Check JavaScript syntax
         run: npm run check:workers
 
+      - name: Test scan status recovery
+        run: node --test tests/scan-progress.test.mjs
+
       - name: Run static analysis
         run: composer analyse
 
