@@ -20,7 +20,7 @@ Assessment: local controls verified. External pilot blocked. Updated 3 December 
 
 ## BLOCKED
 
-- [ ] Resolve the residual image advisories. The December Node 24.22.3 candidate had 25 Critical and 217 High scanner matches across 72 advisory IDs. The scan found zero available fixes for the installed package versions. The deployment gate remains open. See [December image audit](PILOT-IMAGE-AUDIT.md#december-scan).
+- [ ] Review the new image audit before hosting. [Run 50848014814](https://github.com/flegardev/WTFCode/actions/runs/50848014814) found four fixable High or Critical matches in Node 24.22.3. The candidate now pins 24.24.0. Verify the rebuilt image, review residual matches and retain the audit artifact. The [earlier December scan](PILOT-IMAGE-AUDIT.md#december-scan) covers a previous build.
 - [ ] Run the hosted web → database → worker → result flow on the intended plans/region, including hard disk/memory caps, process restarts and load with representative participant repositories.
 - [ ] Verify the public HTTPS origin, secure cookies behind the actual proxy and database TLS/certificate validation. Local HTTP cannot prove these gates.
 - [ ] Configure the approved SMTP relay/secret file, then explicitly approve and test real email delivery, link preservation, spam placement and sender authentication. Only the controlled local mailbox was used.
