@@ -44,28 +44,39 @@ final class GitHubAppService
         return 'https://github.com/apps/' . rawurlencode((string) self::configuration()['github_app_slug']) . '/installations/new?state=' . rawurlencode($state);
     }
 
-    /** @return array<string, mixed>|null Null means GitHub API classification was temporarily unavailable. */
-    public static function inspectPublicRepository(string $repositoryUrl): ?array
+    /** @return array<string, mixed> */
+    public static function inspectPublicRepository(string $repositoryUrl): array
     {
         $normalized = RepositoryImporter::normalizeGithubUrl($repositoryUrl);
-        if ($normalized === null) return null;
-        $path = preg_replace('/\.git$/', '', trim((string) parse_url($normalized, PHP_URL_PATH), '/')) ?? '';
-        if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $path)) return null;
+        $path = $normalized === null ? '' : substr($normalized, strlen('https://github.com/'), -4);
+        if (!preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#D', $path) || array_intersect(explode('/', $path), ['.', '..'])) {
+            throw new GitHubAccessException('Enter a valid public GitHub repository URL.', 'Invalid repository path.', 'invalid_repository');
+        }
         try {
             $repository = self::request('GET', self::API . '/repos/' . $path);
         } catch (GitHubAccessException $exception) {
             if ($exception->reason === 'not_found') {
                 throw new GitHubAccessException('Repository not found or private. Check the URL, or connect GitHub and choose it from the repository picker.', $exception->getMessage(), 'repository_unavailable', $exception);
             }
-            return null;
+            throw new GitHubAccessException('GitHub could not verify this repository. Try again shortly.', 'Public repository metadata request failed.', 'metadata_unavailable', $exception);
+        }
+        // The queue must never treat an incomplete API response as permission to import.
+        if (!is_int($repository['size'] ?? null) || $repository['size'] < 0
+            || !is_bool($repository['private'] ?? null)
+            || !is_int($repository['id'] ?? null) || $repository['id'] < 1
+            || !is_string($repository['full_name'] ?? null) || strcasecmp($repository['full_name'], $path) !== 0) {
+            throw new GitHubAccessException('GitHub could not verify this repository. Try again shortly.', 'Incomplete or mismatched public repository metadata.', 'metadata_unavailable');
         }
         // GitHub reports repository size in KiB. This is a conservative preflight,
         // in addition to the post-clone byte cap and container disk limit.
-        if (is_numeric($repository['size'] ?? null) && (float) $repository['size'] > 102400) {
+        if ($repository['size'] > 102400) {
             throw new GitHubAccessException('This repository exceeds the 100 MB pilot import limit. Choose a smaller public repository.', 'Repository size preflight rejected.', 'repository_too_large');
         }
         $result = self::normalizeRepository($repository);
-        if ($result !== null && (bool) $result['private']) {
+        if ($result === null) {
+            throw new GitHubAccessException('GitHub could not verify this repository. Try again shortly.', 'Invalid public repository metadata.', 'metadata_unavailable');
+        }
+        if ($result['private'] || $result['visibility'] !== 'public') {
             throw new GitHubAccessException('Private repository detected. Connect GitHub and select it from the repository picker.', 'Unauthenticated API unexpectedly reported a private repository.', 'private_repository');
         }
         return $result;

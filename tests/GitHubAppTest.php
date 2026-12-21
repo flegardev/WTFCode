@@ -70,5 +70,35 @@ try {
     github_assert(!str_contains($exception->safeMessage(), 'ghs_'), 'Safe authorization errors must never contain tokens.');
 }
 
+$url = 'https://github.com/example/project';
+$valid = ['id' => 42, 'full_name' => 'Example/Project', 'private' => false, 'size' => 102400];
+GitHubAppService::configureForTests(static fn(): array => $valid, []);
+github_assert(GitHubAppService::inspectPublicRepository($url)['id'] === 42, 'The exact size limit and case-insensitive repository identity are allowed.');
+foreach ([
+    [[], 'metadata_unavailable'],
+    [['size' => null] + $valid, 'metadata_unavailable'],
+    [['size' => -1] + $valid, 'metadata_unavailable'],
+    [['size' => 'unknown'] + $valid, 'metadata_unavailable'],
+    [['size' => 102401] + $valid, 'repository_too_large'],
+    [['private' => null] + $valid, 'metadata_unavailable'],
+    [['private' => true] + $valid, 'private_repository'],
+    [['full_name' => 'other/project'] + $valid, 'metadata_unavailable'],
+] as [$metadata, $reason]) {
+    GitHubAppService::configureForTests(static fn(): array => $metadata, []);
+    try {
+        GitHubAppService::inspectPublicRepository($url);
+        throw new RuntimeException('Invalid public metadata accepted for ' . $reason);
+    } catch (GitHubAccessException $exception) {
+        github_assert($exception->reason === $reason, 'Unexpected metadata error for ' . $reason);
+    }
+}
+foreach (['unavailable', 'permission_denied', 'api_failed', 'not_found'] as $failure) {
+    GitHubAppService::configureForTests(static function () use ($failure): array {
+        throw new GitHubAccessException('internal fixture', 'internal fixture', $failure);
+    }, []);
+    $result = Project::queueFromGithub(1, '', $url);
+    github_assert(isset($result['error']) && !str_contains($result['error'], 'internal fixture'), 'Failed metadata must stop before database access with a safe message.');
+}
+fwrite(STDOUT, "Public repository identity, size boundary and unavailable metadata checks passed.\n");
 GitHubAppService::resetTests();
 fwrite(STDOUT, "GitHub App state, installation ownership proof, token scope, freshness, revocation, and safe-error checks passed.\n");
