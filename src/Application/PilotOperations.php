@@ -21,7 +21,7 @@ final class PilotOperations
         // An underscore in a hostname must never match another host's heartbeat.
         $query = Database::connection()->prepare(
             "SELECT 1 FROM worker_heartbeats WHERE split_part(worker_id, ':', 1) = ? "
-            . "AND strpos(worker_id, ':') > 0 AND last_seen_at > CURRENT_TIMESTAMP - INTERVAL '5 minutes' LIMIT 1"
+            . "AND strpos(worker_id, ':') > 0 AND last_seen_at > CURRENT_TIMESTAMP - INTERVAL '5 minutes' LIMIT 1",
         );
         $query->execute([self::workerHost($hostname)]);
 
